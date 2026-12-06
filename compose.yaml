@@ -1,3 +1,5 @@
+# Everything the containers store is kept in ./data next to this file (created on the first start,
+# not in git). Nothing is mounted from outside this directory.
 services:
 
   database:
@@ -9,7 +11,7 @@ services:
       MYSQL_USER: traccar
       MYSQL_PASSWORD: traccar
     volumes:
-      - /opt/traccar/data:/var/lib/mysql
+      - ./data/mysql:/var/lib/mysql
 
   traccar:
     image: traccar/traccar:latest
@@ -48,13 +50,13 @@ services:
       - "${TRACCAR_WEB_PORT:-8082}:8082"
       - "${TRACCAR_DEVICE_PORTS:-5000-5500}:5000-5500"
     volumes:
-      - /opt/traccar/logs:/opt/traccar/logs
+      - ./data/traccar-logs:/opt/traccar/logs
 
   influxdb:
     image: influxdb:2
     restart: unless-stopped
     environment:
-      # Only used on the very first start (empty volume) to create the user, org, bucket and token.
+      # Only used on the very first start (empty ./data/influxdb) to create the user, org, bucket and token.
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USER}
       DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD}
@@ -65,8 +67,8 @@ services:
     ports:
       - "${INFLUX_PORT:-8086}:8086"
     volumes:
-      - influxdb-data:/var/lib/influxdb2
-      - influxdb-config:/etc/influxdb2
+      - ./data/influxdb:/var/lib/influxdb2
+      - ./data/influxdb-config:/etc/influxdb2
 
   telegraf:
     image: telegraf:1.40
@@ -80,11 +82,23 @@ services:
     volumes:
       - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
 
+  # Runs once at start, then exits: Docker creates ./data/grafana owned by root, but Grafana runs
+  # as user 472 and cannot start if it cannot write there. This gives the folder to that user.
+  grafana-init:
+    image: grafana/grafana:latest
+    user: root
+    entrypoint: [ "chown", "-R", "472:0", "/var/lib/grafana" ]
+    volumes:
+      - ./data/grafana:/var/lib/grafana
+
   grafana:
     image: grafana/grafana:latest
     restart: unless-stopped
     depends_on:
-      - influxdb
+      influxdb:
+        condition: service_started
+      grafana-init:
+        condition: service_completed_successfully
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
@@ -96,11 +110,6 @@ services:
     ports:
       - "${GRAFANA_PORT:-3000}:3000"
     volumes:
-      - grafana-data:/var/lib/grafana
+      - ./data/grafana:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
-
-volumes:
-  influxdb-data:
-  influxdb-config:
-  grafana-data:

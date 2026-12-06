@@ -16,6 +16,7 @@ FMB125 ──TCP 5027──> traccar ──HTTP POST JSON──> telegraf ──
 | `telegraf` | Receives positions from Traccar (`FORWARD_URL`) and writes them to InfluxDB | internal only (8186)                  |
 | `influxdb` | InfluxDB 2, time-series storage (bucket `traccar`)               | `http://<server>:8086` (`INFLUX_PORT`)           |
 | `grafana`  | Dashboards                                                       | `http://<server>:3000` (`GRAFANA_PORT`)          |
+| `grafana-init` | Runs once at start: gives Grafana (user 472) its `data/grafana` folder, then exits | none               |
 
 The published ports can be changed in `.env`, see [Changing ports](#changing-ports).
 
@@ -29,6 +30,8 @@ telegraf/telegraf.conf                          JSON -> InfluxDB mapping
 grafana/provisioning/datasources/influxdb.yaml  InfluxDB datasource (auto-configured)
 grafana/provisioning/dashboards/dashboards.yaml dashboard loader
 grafana/dashboards/fmb125.json                  "Teltonika FMB125 Monitor" dashboard
+data/                                           all stored data, created on the first start (not in git):
+                                                mysql, traccar-logs, influxdb, influxdb-config, grafana
 ```
 
 ## Start
@@ -49,7 +52,7 @@ dashboard is the home page (also under *Dashboards > Traccar*). Pick the tracker
 **Device** drop-down at the top.
 
 > InfluxDB and Grafana read the user, password and token from `.env` only on their first start
-> (empty volumes). Changing `.env` later does not change existing accounts.
+> (empty `data/` folders). Changing `.env` later does not change existing accounts.
 
 ## Changing ports
 
@@ -140,7 +143,7 @@ Troubleshooting:
 ```sh
 docker compose logs -f telegraf        # parse / write errors
 docker compose logs -f influxdb
-grep -i forward /opt/traccar/logs/tracker-server.log   # forwarding errors from Traccar
+grep -i forward data/traccar-logs/tracker-server.log   # forwarding errors from Traccar
 ```
 
 ## Notes
@@ -149,6 +152,9 @@ grep -i forward /opt/traccar/logs/tracker-server.log   # forwarding errors from 
 - Retention: `INFLUX_RETENTION` in `.env` (default 365 days). It is applied when the bucket is created.
   To change it later: InfluxDB UI > Load Data > Buckets > `traccar` > Settings.
 - If Telegraf is down, Traccar retries and keeps up to 100 pending positions (`forward.retry.*`).
-- Data lives in the Docker volumes `influxdb-data`, `influxdb-config` and `grafana-data`.
+- All data is stored in `data/` inside this directory (MySQL, Traccar logs, InfluxDB, Grafana). Nothing is
+  mounted from outside it. To back up or move the stack, stop it (`docker compose down`) and copy the whole
+  directory with `sudo cp -a`. The files in `data/` belong to the container users, and `-a` keeps those owners.
+- On a shared server, keep the directory private, e.g. `chmod 700 <this directory>`: `data/` holds the databases.
 - The InfluxDB port (UI/API) is published for convenience. If you don't need it from outside, set
   `INFLUX_PORT=127.0.0.1:8086` in `.env` and reach it through an SSH tunnel.
