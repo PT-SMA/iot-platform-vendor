@@ -1,3 +1,3 @@
 .env
-# Container data (databases, logs), created by docker compose
-/data/
+# Traccar logs, written by the traccar container
+/logs/
