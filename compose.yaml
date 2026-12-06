@@ -48,7 +48,8 @@ services:
       retries: 3
     ports:
       - "${TRACCAR_WEB_PORT:-8082}:8082"
-      - "${TRACCAR_DEVICE_PORTS:-5000-5500}:5000-5500"
+      - "${TRACCAR_DEVICE_PORTS:-5000-5300}:5000-5300"
+      - "${TRACCAR_DEVICE_PORTS:-5000-5300}:5000-5300/udp"
     volumes:
       - ./logs:/opt/traccar/logs
 

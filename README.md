@@ -12,7 +12,7 @@ FMB125 ──TCP 5027──> traccar ──HTTP POST JSON──> telegraf ──
 | Service    | Purpose                                                          | Default address (port variable in `.env`)        |
 |------------|------------------------------------------------------------------|--------------------------------------------------|
 | `traccar`  | GPS server web UI / API                                          | `http://<server>:8082` (`TRACCAR_WEB_PORT`)      |
-| `traccar`  | Device ports, the FMB125 uses the Teltonika port 5027            | `5000-5500` (`TRACCAR_DEVICE_PORTS`)             |
+| `traccar`  | Device ports (TCP + UDP), the FMB125 uses Teltonika port 5027    | `5000-5300` (`TRACCAR_DEVICE_PORTS`)             |
 | `telegraf` | Receives positions from Traccar (`FORWARD_URL`) and writes them to InfluxDB | internal only (8186)                  |
 | `influxdb` | InfluxDB 2, time-series storage (bucket `traccar`)               | `http://<server>:8086` (`INFLUX_PORT`)           |
 | `grafana`  | Dashboards                                                       | `http://<server>:3000` (`GRAFANA_PORT`)          |
@@ -59,20 +59,20 @@ The host side of every published port is set in `.env`:
 | Variable               | Default     | Used for                                    |
 |------------------------|-------------|---------------------------------------------|
 | `TRACCAR_WEB_PORT`     | `8082`      | Traccar web UI / API                        |
-| `TRACCAR_DEVICE_PORTS` | `5000-5500` | Traccar device ports (FMB125 / Teltonika = 5027) |
+| `TRACCAR_DEVICE_PORTS` | `5000-5300` | Traccar device ports, TCP + UDP (FMB125 / Teltonika = 5027) |
 | `GRAFANA_PORT`         | `3000`      | Grafana                                     |
 | `INFLUX_PORT`          | `8086`      | InfluxDB UI / API                           |
 
 - A value is `PORT` or `IP:PORT`. For example, `INFLUX_PORT=127.0.0.1:8086` publishes InfluxDB only
   on this server.
-- `TRACCAR_DEVICE_PORTS` maps onto the container ports 5000-5500, so it must be a range of the same
-  size (501 ports). With `6000-6500` the Teltonika port becomes `6027`, so the FMB125 must then use 6027.
+- `TRACCAR_DEVICE_PORTS` maps onto the container ports 5000-5300 (TCP and UDP), so it must be a range
+  of the same size (301 ports). With `6000-6300` the Teltonika port becomes `6027`, so the FMB125 must then use 6027.
 - Apply a change with `docker compose up -d`. Only the affected containers are recreated, and the data is kept.
 - If a variable is missing from `.env`, the default from the table is used.
 
 ## FMB125 settings (Teltonika Configurator)
 
-*GPRS > Server settings*: Domain = public IP/hostname of this server, Port = `5027`, Protocol = `TCP`.
+*GPRS > Server settings*: Domain = public IP/hostname of this server, Port = `5027`, Protocol = `TCP` (`UDP` also works).
 If you changed `TRACCAR_DEVICE_PORTS`, use the matching host port (see [Changing ports](#changing-ports)).
 The device must also exist in Traccar (Identifier = IMEI). Its Traccar name is what you see in Grafana.
 
