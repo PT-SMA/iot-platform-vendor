@@ -1,0 +1,14 @@
+apiVersion: 1
+
+providers:
+  - name: traccar
+    orgId: 1
+    folder: Traccar
+    type: file
+    disableDeletion: false
+    # Dashboards can be edited in the UI, but changes are overwritten when the JSON file changes.
+    # To keep UI changes, export the dashboard JSON and save it over grafana/dashboards/fmb125.json.
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards
